@@ -3,15 +3,26 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { Donation } from '@/app/types';
 
+export type NotificationType = 
+  | 'donation' 
+  | 'achievement' 
+  | 'volunteer_request'
+  | 'food_picked'
+  | 'food_delivered'
+  | 'order_placed'
+  | 'expiry_warning'
+  | 'pickup_request'
+  | 'delivery_complete';
+
 export interface Notification {
   id: string;
-  type: 'donation' | 'pickup' | 'delivery' | 'system' | 'achievement';
+  type: NotificationType;
   title: string;
   message: string;
+  actionUrl?: string;
   timestamp: Date;
   read: boolean;
-  data?: any;
-  actionUrl?: string;
+  priority?: 'low' | 'medium' | 'high';
 }
 
 interface NotificationContextType {
@@ -29,10 +40,26 @@ const NotificationContext = createContext<NotificationContextType | undefined>(u
 export function NotificationProvider({ children }: { children: React.ReactNode }) {
   const [notifications, setNotifications] = useState<Notification[]>([]);
 
+  // Get user-specific storage key for notifications
+  const getNotificationStorageKey = () => {
+    // Try to get current user ID from localStorage (set by AuthContext)
+    const currentUser = localStorage.getItem('zeroFoodHero_currentUser');
+    if (currentUser) {
+      try {
+        const user = JSON.parse(currentUser);
+        return `zeroFoodHero_notifications_${user.id}`;
+      } catch (error) {
+        // Fallback to default key if parsing fails
+      }
+    }
+    return 'zeroFoodHero_notifications';
+  };
+
   // Load notifications from localStorage on mount
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('zeroFoodHero_notifications');
+      const storageKey = getNotificationStorageKey();
+      const stored = localStorage.getItem(storageKey);
       if (stored) {
         try {
           const parsed = JSON.parse(stored);
@@ -51,7 +78,8 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   // Save notifications to localStorage whenever they change
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      localStorage.setItem('zeroFoodHero_notifications', JSON.stringify(notifications));
+      const storageKey = getNotificationStorageKey();
+      localStorage.setItem(storageKey, JSON.stringify(notifications));
     }
   }, [notifications]);
 
@@ -72,6 +100,19 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
         icon: '/favicon.ico',
         tag: newNotification.id
       });
+    }
+
+    // Play notification sound (if enabled)
+    if (typeof window !== 'undefined' && window.localStorage.getItem('notificationSound') !== 'disabled') {
+      try {
+        const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBSuBzvLZiTYIG2m98OScTgwOUarm7blmGgU7k9n1unEiBC13yO/eizEIHWq+8+OWT');
+        audio.volume = 0.3;
+        audio.play().catch(() => {
+          // Ignore errors if audio fails to play
+        });
+      } catch (error) {
+        // Ignore audio errors
+      }
     }
   }, []);
 
@@ -128,27 +169,24 @@ export function createDonationNotification(donation: Donation): Omit<Notificatio
     type: 'donation',
     title: 'New Donation Available!',
     message: `${donation.foodType} (${donation.quantity} ${donation.unit}) is available for pickup near ${donation.location?.address || 'your area'}`,
-    data: { donationId: donation.id },
     actionUrl: `/scan/${donation.id}`
   };
 }
 
 export function createPickupNotification(donation: Donation, volunteerName: string): Omit<Notification, 'id' | 'timestamp' | 'read'> {
   return {
-    type: 'pickup',
+    type: 'food_picked',
     title: 'Donation Picked Up!',
     message: `${volunteerName} has picked up your donation of ${donation.foodType}`,
-    data: { donationId: donation.id, volunteerName },
     actionUrl: `/donor/dashboard`
   };
 }
 
-export function createDeliveryNotification(donation: Donation, ngoName: string): Omit<Notification, 'id' | 'timestamp' | 'read'> {
+export function createDeliveryNotification(donation: Donation, needersName: string): Omit<Notification, 'id' | 'timestamp' | 'read'> {
   return {
-    type: 'delivery',
+    type: 'food_delivered',
     title: 'Donation Delivered!',
-    message: `Your donation of ${donation.foodType} has been delivered to ${ngoName}`,
-    data: { donationId: donation.id, ngoName },
+    message: `Your donation of ${donation.foodType} has been delivered to ${needersName}`,
     actionUrl: `/donor/dashboard`
   };
 }
@@ -158,7 +196,71 @@ export function createAchievementNotification(achievement: string): Omit<Notific
     type: 'achievement',
     title: 'Achievement Unlocked! 🏆',
     message: `Congratulations! You've earned the "${achievement}" achievement!`,
-    data: { achievement },
     actionUrl: `/donor/dashboard`
   };
 } 
+
+export const createVolunteerRequestNotification = (donation: any) => {
+  const requestId = `req_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+  return {
+    type: 'volunteer_request' as NotificationType,
+    title: 'Volunteer Needed 🚚',
+    message: `${donation.donorName || 'Arjoon M'} needs volunteer delivery for "${donation.foodType}"`,
+    actionUrl: `/volunteer/request/${requestId}`,
+    priority: 'high' as const
+  };
+};
+
+export const createFoodPickedNotification = (donation: any) => ({
+  type: 'food_picked' as NotificationType,
+  title: 'Food Picked Up ✅',
+  message: `Your donation "${donation.foodType}" has been picked up by a volunteer`,
+  actionUrl: `/donor/dashboard`,
+  priority: 'medium' as const
+});
+
+export const createFoodDeliveredNotification = (donation: any) => ({
+  type: 'food_delivered' as NotificationType,
+  title: 'Food Delivered 🎉',
+  message: `Your donation "${donation.foodType}" has been successfully delivered`,
+  actionUrl: `/donor/dashboard`,
+  priority: 'medium' as const
+});
+
+export const createOrderPlacedNotification = (order: any) => ({
+  type: 'order_placed' as NotificationType,
+  title: 'Order Placed 📋',
+  message: `Your order for ${order.totalItems} items has been placed successfully`,
+  actionUrl: `/needers/orders`,
+  priority: 'medium' as const
+});
+
+export const createExpiryWarningNotification = (donation: any) => ({
+  type: 'expiry_warning' as NotificationType,
+  title: 'Expiry Warning ⚠️',
+  message: `Food "${donation.foodType}" expires soon. Please arrange pickup.`,
+  actionUrl: `/donor/dashboard`,
+  priority: 'high' as const
+});
+
+export const createDirectPickupNotification = (donation: any, neederName: string) => {
+  const requestId = `pickup_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+  return {
+    type: 'pickup_request' as NotificationType,
+    title: 'Direct Pickup Request 🚗',
+    message: `${neederName} wants to pick up your donation "${donation.foodType}" directly`,
+    actionUrl: `/donor/pickup-request/${requestId}`,
+    priority: 'high' as const
+  };
+};
+
+export const createVolunteerDeliveryRequestNotification = (donation: any, neederName: string) => {
+  const requestId = `req_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
+  return {
+    type: 'volunteer_request' as NotificationType,
+    title: 'Volunteer Needed 🚚',
+    message: `${neederName} needs volunteer delivery for "${donation.foodType}"`,
+    actionUrl: `/volunteer/request/${requestId}`,
+    priority: 'medium' as const
+  };
+}; 

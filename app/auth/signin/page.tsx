@@ -71,7 +71,7 @@ export default function SignInPage() {
             <span className="text-white font-bold text-xl">Z</span>
           </div>
           <h2 className="text-3xl font-bold text-gray-900 mb-2">Welcome Back</h2>
-          <p className="text-gray-600">Sign in to your Zero Food Hero account</p>
+          <p className="text-gray-600">Sign in to your Meal Mitra account</p>
         </motion.div>
       </div>
 

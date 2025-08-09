@@ -27,10 +27,10 @@ interface OrderItem {
   qrCode: string;
 }
 
-interface NGOOrder {
+interface NeedersOrder {
   id: string;
-  ngoId: string;
-  ngoName: string;
+  needersId: string;
+  needersName: string;
   items: OrderItem[];
   status: 'ordered' | 'picked' | 'delivered';
   createdAt: Date;
@@ -38,11 +38,11 @@ interface NGOOrder {
   totalItems: number;
 }
 
-export default function NGOOrders() {
+export default function NeedersOrdersPage() {
   const { user } = useAuth();
-  const [orders, setOrders] = useState<NGOOrder[]>([]);
+  const [orders, setOrders] = useState<NeedersOrder[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [selectedOrder, setSelectedOrder] = useState<NGOOrder | null>(null);
+  const [selectedOrder, setSelectedOrder] = useState<NeedersOrder | null>(null);
   const [showQRModal, setShowQRModal] = useState(false);
 
   useEffect(() => {
@@ -53,12 +53,12 @@ export default function NGOOrders() {
     setIsLoading(true);
     
     try {
-      const savedOrders = JSON.parse(localStorage.getItem('ngoOrders') || '[]');
-      // Filter orders for current NGO
-      const ngoOrders = savedOrders.filter((order: NGOOrder) => order.ngoId === user?.id);
+      const savedOrders = JSON.parse(localStorage.getItem('needersOrders') || '[]');
+      // Filter orders for current needer
+      const needersOrders = savedOrders.filter((order: NeedersOrder) => order.needersId === user?.id);
       
       // Convert date strings back to Date objects
-      const ordersWithDates = ngoOrders.map((order: any) => ({
+      const ordersWithDates = needersOrders.map((order: any) => ({
         ...order,
         createdAt: new Date(order.createdAt)
       }));
@@ -89,14 +89,50 @@ export default function NGOOrders() {
     }
   };
 
-  const handlePrintQR = (order: NGOOrder) => {
+  const handlePrintQR = (order: NeedersOrder) => {
     setSelectedOrder(order);
     setShowQRModal(true);
   };
 
+  // Helper function to parse QR code data
+  const parseQRData = (qrCode: string) => {
+    try {
+      // Try to parse as JSON first
+      const parsed = JSON.parse(qrCode);
+      return parsed;
+    } catch {
+      // If not JSON, return as simple string
+      return { rawData: qrCode };
+    }
+  };
+
+  const handleStatusChange = (orderId: string, newStatus: 'ordered' | 'picked' | 'delivered') => {
+    try {
+      const savedOrders = JSON.parse(localStorage.getItem('needersOrders') || '[]');
+      const updatedOrders = savedOrders.map((order: NeedersOrder) => {
+        if (order.id === orderId) {
+          return { ...order, status: newStatus };
+        }
+        return order;
+      });
+      
+      localStorage.setItem('needersOrders', JSON.stringify(updatedOrders));
+      
+      // Update local state
+      setOrders(prev => prev.map(order => 
+        order.id === orderId ? { ...order, status: newStatus } : order
+      ));
+      
+      // Show success message
+      console.log(`Order ${orderId} status updated to ${newStatus}`);
+    } catch (error) {
+      console.error('Error updating order status:', error);
+    }
+  };
+
   const downloadQRCode = (qrData: string, fileName: string) => {
     const canvas = document.createElement('canvas');
-    const svg = document.querySelector(`[data-qr="${qrData}"]`) as SVGElement;
+    const svg = document.querySelector(`[data-qr-id="${fileName}"]`) as SVGElement;
     if (svg) {
       const svgData = new XMLSerializer().serializeToString(svg);
       const img = new Image();
@@ -240,7 +276,7 @@ export default function NGOOrders() {
                           </div>
                           <div className="flex items-center space-x-2 text-sm text-gray-600">
                             <Users className="w-4 h-4" />
-                            <span>NGO: {order.ngoName}</span>
+                            <span>Needer: {order.needersName}</span>
                           </div>
                         </div>
 
@@ -255,9 +291,20 @@ export default function NGOOrders() {
                                 <span className="text-sm text-gray-500">from {item.donorName}</span>
                               </div>
                               <div className="flex items-center space-x-2">
-                                <span className="text-xs text-gray-500">QR: {item.qrCode}</span>
+                                {(() => {
+                                  const qrData = parseQRData(item.qrCode);
+                                  return (
+                                    <div className="text-xs text-gray-500">
+                                      {qrData.orderId ? (
+                                        <span>Order: {qrData.orderId}</span>
+                                      ) : (
+                                        <span>QR: {item.qrCode.substring(0, 20)}...</span>
+                                      )}
+                                    </div>
+                                  );
+                                })()}
                                 <button
-                                  onClick={() => downloadQRCode(item.qrCode, `QR-${item.qrCode}`)}
+                                  onClick={() => downloadQRCode(item.qrCode, `QR-${item.donationId}`)}
                                   className="p-1 text-gray-400 hover:text-gray-600"
                                   title="Download QR Code"
                                 >
@@ -277,6 +324,27 @@ export default function NGOOrders() {
                           <QrCode className="w-4 h-4" />
                           <span>View QR Codes</span>
                         </button>
+                        
+                        {/* Status Change Buttons */}
+                        {order.status === 'ordered' && (
+                          <button
+                            onClick={() => handleStatusChange(order.id, 'picked')}
+                            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center space-x-2"
+                          >
+                            <Package className="w-4 h-4" />
+                            <span>Mark as Picked</span>
+                          </button>
+                        )}
+                        
+                        {order.status === 'picked' && (
+                          <button
+                            onClick={() => handleStatusChange(order.id, 'delivered')}
+                            className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center space-x-2"
+                          >
+                            <CheckCircle className="w-4 h-4" />
+                            <span>Mark as Delivered</span>
+                          </button>
+                        )}
                         
                         <button
                           onClick={loadOrders}
@@ -318,44 +386,68 @@ export default function NGOOrders() {
                 </p>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {selectedOrder.items.map((item, index) => (
-                    <div key={index} className="border border-gray-200 rounded-lg p-4">
-                      <div className="text-center mb-3">
-                        <h4 className="font-medium text-gray-900">{item.foodType}</h4>
-                        <p className="text-sm text-gray-600">Quantity: {item.quantity}</p>
-                        <p className="text-sm text-gray-500">From: {item.donorName}</p>
-                      </div>
-                      
-                      <div className="flex justify-center mb-3">
-                        <QRCode
-                          value={item.qrCode}
-                          size={120}
-                          data-qr={item.qrCode}
-                          className="border border-gray-200 p-2 rounded"
-                        />
-                      </div>
-                      
-                      <div className="text-center space-y-2">
-                        <p className="text-xs text-gray-500 font-mono">{item.qrCode}</p>
-                        <div className="flex justify-center space-x-2">
-                          <button
-                            onClick={() => downloadQRCode(item.qrCode, `QR-${item.qrCode}`)}
-                            className="px-3 py-1 bg-blue-600 text-white text-xs rounded hover:bg-blue-700 transition-colors flex items-center space-x-1"
-                          >
-                            <Download className="w-3 h-3" />
-                            <span>Download</span>
-                          </button>
-                          <button
-                            onClick={() => window.print()}
-                            className="px-3 py-1 bg-green-600 text-white text-xs rounded hover:bg-green-700 transition-colors flex items-center space-x-1"
-                          >
-                            <Printer className="w-3 h-3" />
-                            <span>Print</span>
-                          </button>
+                  {selectedOrder.items.map((item, index) => {
+                    const qrData = parseQRData(item.qrCode);
+                    return (
+                      <div key={index} className="border border-gray-200 rounded-lg p-4">
+                        <div className="text-center mb-3">
+                          <h4 className="font-medium text-gray-900">{item.foodType}</h4>
+                          <p className="text-sm text-gray-600">Quantity: {item.quantity}</p>
+                          <p className="text-sm text-gray-500">From: {item.donorName}</p>
+                          {qrData.orderId && (
+                            <p className="text-xs text-blue-600 font-mono mt-1">{qrData.orderId}</p>
+                          )}
+                        </div>
+                        
+                        <div className="flex justify-center mb-3">
+                          <QRCode
+                            value={item.qrCode}
+                            size={120}
+                            data-qr-id={`QR-${item.donationId}`}
+                            className="border border-gray-200 p-2 rounded"
+                          />
+                        </div>
+                        
+                        {/* QR Code Details */}
+                        <div className="bg-gray-50 p-3 rounded-lg mb-3">
+                          <h5 className="text-xs font-semibold text-gray-700 mb-2">QR Code Details:</h5>
+                          <div className="space-y-1 text-xs text-gray-600">
+                            {qrData.title && <p><span className="font-medium">Title:</span> {qrData.title}</p>}
+                            {qrData.orderId && <p><span className="font-medium">Order ID:</span> {qrData.orderId}</p>}
+                            {qrData.donationId && <p><span className="font-medium">Donation ID:</span> {qrData.donationId}</p>}
+                            {qrData.foodType && <p><span className="font-medium">Food:</span> {qrData.foodType}</p>}
+                            {qrData.quantity && <p><span className="font-medium">Quantity:</span> {qrData.quantity}</p>}
+                            {qrData.donorName && <p><span className="font-medium">Donor:</span> {qrData.donorName}</p>}
+                            {qrData.needersName && <p><span className="font-medium">Needer:</span> {qrData.needersName}</p>}
+                            {qrData.deliveryAddress && <p><span className="font-medium">Address:</span> {qrData.deliveryAddress}</p>}
+                            {qrData.status && <p><span className="font-medium">Status:</span> {qrData.status}</p>}
+                            {qrData.orderDate && <p><span className="font-medium">Order Date:</span> {qrData.orderDate}</p>}
+                            {qrData.message && <p className="text-blue-600 italic mt-2">{qrData.message}</p>}
+                            {qrData.rawData && <p className="font-mono break-all">{qrData.rawData}</p>}
+                          </div>
+                        </div>
+                        
+                        <div className="text-center space-y-2">
+                          <div className="flex justify-center space-x-2">
+                            <button
+                              onClick={() => downloadQRCode(item.qrCode, `QR-${item.donationId}`)}
+                              className="px-3 py-1 bg-blue-600 text-white text-xs rounded hover:bg-blue-700 transition-colors flex items-center space-x-1"
+                            >
+                              <Download className="w-3 h-3" />
+                              <span>Download</span>
+                            </button>
+                            <button
+                              onClick={() => window.print()}
+                              className="px-3 py-1 bg-green-600 text-white text-xs rounded hover:bg-green-700 transition-colors flex items-center space-x-1"
+                            >
+                              <Printer className="w-3 h-3" />
+                              <span>Print</span>
+                            </button>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 <div className="mt-6 p-4 bg-yellow-50 border border-yellow-200 rounded-lg">

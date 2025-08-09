@@ -19,11 +19,12 @@ import {
 } from 'lucide-react';
 import { Donation } from '@/app/types';
 import { LocationService, Location, LocationWithDistance } from '@/app/lib/location-service';
-import { formatDate } from '@/app/lib/utils';
+import { formatDate, getExpiryStatusColor, getExpiryStatusText } from '@/app/lib/utils';
 import { donationStorage } from '@/app/lib/donation-storage';
 import Link from 'next/link';
 import { useAuth } from '@/app/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
+import { useNotifications, createFoodPickedNotification } from '@/app/contexts/NotificationContext';
 
 export default function VolunteerHub() {
   const [volunteerLocation, setVolunteerLocation] = useState<Location | undefined>(undefined);
@@ -39,6 +40,7 @@ export default function VolunteerHub() {
 
   const { user, isAuthenticated, loading } = useAuth();
   const router = useRouter();
+  const { addNotification } = useNotifications();
 
   useEffect(() => {
     if (!loading) {
@@ -179,36 +181,55 @@ export default function VolunteerHub() {
     }
   };
 
-  const handlePickupDonation = async (donation: Donation) => {
+  const handlePickup = async (donation: Donation) => {
     setSelectedDonation(donation);
     setPickupStatus('picking');
 
     try {
-      // Simulate pickup process
+      // Simulate pickup process with QR scan
       await new Promise(resolve => setTimeout(resolve, 2000));
       
-      // Update donation status in storage
-      donationStorage.updateDonation(donation.id, { status: 'picked' });
+      // Update donation status to 'picked'
+      donationStorage.updateDonation(donation.id, { 
+        ...donation,
+        status: 'picked',
+        volunteerId: user?.id,
+        updatedAt: new Date()
+      });
       
-      // Update local state
-      setNearbyDonations(prev => 
-        prev.map(d => 
-          d.id === donation.id 
-            ? { ...d, status: 'picked' as any }
-            : d
-        )
-      );
+      // Send notification to donor
+      addNotification({
+        type: 'food_picked',
+        title: 'Your Food Has Been Picked Up! 🚚',
+        message: `${user?.name || 'Volunteer'} picked up your ${donation.foodType} donation.`,
+        priority: 'high'
+      });
+
+      // Send notification to needers if it was ordered
+      if (donation.needersId) {
+        addNotification({
+          type: 'food_picked',
+          title: 'Ordered Food Picked Up! 📦',
+          message: `${user?.name || 'Volunteer'} picked up ${donation.foodType} for delivery to your location.`,
+          priority: 'medium'
+        });
+      }
+      
+      // Refresh the donations list
+      refreshDonations();
       
       setPickupStatus('success');
-      
-      // Reset after 3 seconds
       setTimeout(() => {
         setPickupStatus('idle');
         setSelectedDonation(null);
-      }, 3000);
+      }, 2000);
+      
     } catch (error) {
+      console.error('Pickup failed:', error);
       setPickupStatus('error');
-      setTimeout(() => setPickupStatus('idle'), 3000);
+      setTimeout(() => {
+        setPickupStatus('idle');
+      }, 3000);
     }
   };
 
@@ -267,8 +288,7 @@ export default function VolunteerHub() {
     const matchesSearch = donation.foodType.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          donation.donorName.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesLocation = !filterLocation || 
-                           donation.location.address.toLowerCase().includes(filterLocation.toLowerCase()) ||
-                           donation.location.city.toLowerCase().includes(filterLocation.toLowerCase());
+                           donation.location.address.toLowerCase().includes(filterLocation.toLowerCase());
     return matchesSearch && matchesLocation;
   });
 
@@ -545,12 +565,11 @@ export default function VolunteerHub() {
                       >
                         <div className="flex items-start justify-between">
                           <div className="flex-1">
-                            <div className="flex items-center space-x-2 mb-3">
-                              <h3 className="text-lg font-semibold text-gray-900">{donation.foodType}</h3>
-                              <span className={`px-2 py-1 text-xs font-medium rounded-full ${expiryStatus.bg} ${expiryStatus.color}`}>
-                                {expiryStatus.status === 'expired' ? 'Expired' : 
-                                 expiryStatus.status === 'expiring_soon' ? 'Expiring Soon' : 'Fresh'}
-                              </span>
+                            <div className="flex items-center justify-between mb-2">
+                              <h3 className="font-semibold text-gray-900">{donation.foodType}</h3>
+                              <div className={`px-2 py-1 rounded-full text-xs font-medium ${getExpiryStatusColor(donation.expiry)}`}>
+                                {getExpiryStatusText(donation.expiry)}
+                              </div>
                             </div>
 
                             <div className="grid grid-cols-2 gap-4 mb-4">
@@ -595,7 +614,7 @@ export default function VolunteerHub() {
 
                           <div className="ml-4">
                             <button
-                              onClick={() => handlePickupDonation(donation)}
+                              onClick={() => handlePickup(donation)}
                               disabled={donation.status !== 'pending' && donation.status !== 'ordered' || pickupStatus === 'picking'}
                               className={`px-4 py-2 rounded-lg font-medium transition-colors flex items-center space-x-2 ${
                                 donation.status === 'pending' || donation.status === 'ordered'

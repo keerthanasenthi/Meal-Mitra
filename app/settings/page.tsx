@@ -46,7 +46,7 @@ interface Settings {
     smsNotifications: boolean;
     donationAlerts: boolean;
     volunteerRequests: boolean;
-    ngoUpdates: boolean;
+    needersUpdates: boolean;
     marketingEmails: boolean;
     soundEnabled: boolean;
   };
@@ -84,7 +84,7 @@ const defaultSettings: Settings = {
     smsNotifications: false,
     donationAlerts: true,
     volunteerRequests: true,
-    ngoUpdates: true,
+    needersUpdates: true,
     marketingEmails: false,
     soundEnabled: true,
   },
@@ -120,17 +120,15 @@ export default function SettingsPage() {
     try {
       await saveSettings();
       addNotification({
-        type: 'success',
+        type: 'donation',
         title: 'Settings Saved',
         message: 'Your settings have been saved successfully!',
-        duration: 3000,
       });
     } catch (error) {
       addNotification({
-        type: 'error',
+        type: 'achievement',
         title: 'Error',
         message: 'Failed to save settings. Please try again.',
-        duration: 5000,
       });
     }
   };
@@ -138,20 +136,18 @@ export default function SettingsPage() {
   const handlePasswordChange = async () => {
     if (passwords.new !== passwords.confirm) {
       addNotification({
-        type: 'error',
+        type: 'achievement',
         title: 'Password Mismatch',
         message: 'New passwords do not match!',
-        duration: 5000,
       });
       return;
     }
     
     if (passwords.new.length < 8) {
       addNotification({
-        type: 'error',
+        type: 'achievement',
         title: 'Weak Password',
         message: 'Password must be at least 8 characters long!',
-        duration: 5000,
       });
       return;
     }
@@ -160,18 +156,16 @@ export default function SettingsPage() {
       // Simulate password change
       await new Promise(resolve => setTimeout(resolve, 1000));
       addNotification({
-        type: 'success',
+        type: 'donation',
         title: 'Password Changed',
         message: 'Your password has been changed successfully!',
-        duration: 3000,
       });
       setPasswords({ current: '', new: '', confirm: '' });
     } catch (error) {
       addNotification({
-        type: 'error',
+        type: 'achievement',
         title: 'Error',
         message: 'Failed to change password. Please try again.',
-        duration: 5000,
       });
     }
   };
@@ -502,11 +496,11 @@ export default function SettingsPage() {
                     <label className="flex items-center space-x-3">
                       <input
                         type="checkbox"
-                        checked={settings.notifications.ngoUpdates}
-                        onChange={(e) => updateSetting('notifications', 'ngoUpdates', e.target.checked)}
+                        checked={settings.notifications.needersUpdates}
+                        onChange={(e) => updateSetting('notifications', 'needersUpdates', e.target.checked)}
                         className="h-4 w-4 text-green-600 focus:ring-green-500 border-gray-300 rounded"
                       />
-                      <span className="text-sm text-gray-900">NGO updates and news</span>
+                      <span className="text-sm text-gray-900">Needers updates and news</span>
                     </label>
                     <label className="flex items-center space-x-3">
                       <input

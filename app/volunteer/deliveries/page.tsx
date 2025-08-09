@@ -23,8 +23,10 @@ import { Donation, Mission } from '@/app/types';
 import { LocationService, Location } from '@/app/lib/location-service';
 import { formatDate } from '@/app/lib/utils';
 import { donationStorage } from '@/app/lib/donation-storage';
+import { useNotifications } from '@/app/contexts/NotificationContext';
 
 export default function VolunteerDeliveries() {
+  const { addNotification } = useNotifications();
   const [activeDeliveries, setActiveDeliveries] = useState<(Donation & { distance: number })[]>([]);
   const [completedDeliveries, setCompletedDeliveries] = useState<(Donation & { distance: number })[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -92,8 +94,8 @@ export default function VolunteerDeliveries() {
       setActiveDeliveries(activeWithDistance);
       setCompletedDeliveries(completedWithDistance);
     } else {
-      setActiveDeliveries(activeDeliveries);
-      setCompletedDeliveries(delivered);
+      setActiveDeliveries(activeDeliveries.map(d => ({ ...d, distance: 0 })));
+      setCompletedDeliveries(delivered.map(d => ({ ...d, distance: 0 })));
     }
     
     setIsLoading(false);
@@ -104,15 +106,38 @@ export default function VolunteerDeliveries() {
     setDeliveryStatus('delivering');
 
     try {
-      // Simulate delivery process
+      // Simulate delivery process with QR scan
       await new Promise(resolve => setTimeout(resolve, 2000));
       
       // Update donation status in storage
-      donationStorage.updateDonation(donation.id, { status: 'delivered' });
+      donationStorage.updateDonation(donation.id, { 
+        ...donation,
+        status: 'delivered',
+        updatedAt: new Date()
+      });
       
       // Update local state
       setActiveDeliveries(prev => prev.filter(d => d.id !== donation.id));
-      setCompletedDeliveries(prev => [donation, ...prev]);
+      setCompletedDeliveries(prev => [{ ...donation, distance: 0 }, ...prev]);
+      
+      // Send notifications for delivery completion
+      // Notify donor
+      addNotification({
+        type: 'food_delivered',
+        title: 'Your Food Has Been Delivered! 🎉',
+        message: `Your ${donation.foodType} donation has been successfully delivered to the recipient.`,
+        priority: 'high'
+      });
+
+      // Notify needers if it was ordered
+      if (donation.needersId) {
+        addNotification({
+          type: 'food_delivered',
+          title: 'Ordered Food Delivered! 📦',
+          message: `${donation.foodType} has been delivered to your location.`,
+          priority: 'high'
+        });
+      }
       
       setDeliveryStatus('success');
       
@@ -138,26 +163,26 @@ export default function VolunteerDeliveries() {
   };
 
   const getDeliveryInstructions = (donation: Donation) => {
-    // If this is an ordered donation, get the actual NGO order information
+    // If this is an ordered donation, get the actual needers order information
     if (donation.status === 'ordered') {
       try {
-        const savedOrders = JSON.parse(localStorage.getItem('ngoOrders') || '[]');
+        const savedOrders = JSON.parse(localStorage.getItem('needersOrders') || '[]');
         const order = savedOrders.find((order: any) => 
           order.items.some((item: any) => item.donationId === donation.id)
         );
         
         if (order) {
           return {
-            recipientName: order.ngoName || 'NGO Organization',
-            recipientPhone: '+1 (555) NGO-HELP', // In real app, this would be stored in order
-            recipientEmail: 'contact@ngo.org', // In real app, this would be stored in order
-            deliveryAddress: order.deliveryAddress || 'NGO Address',
-            deliveryInstructions: 'Please deliver to the NGO location. Contact the organization upon arrival.',
+            recipientName: order.needersName || 'Needers Organization',
+            recipientPhone: '+1 (555) NEEDERS-HELP', // In real app, this would be stored in order
+            recipientEmail: 'contact@needers.org', // In real app, this would be stored in order
+            deliveryAddress: order.deliveryAddress || 'Needers Address',
+            deliveryInstructions: 'Please deliver to the needers location. Contact the organization upon arrival.',
             preferredDeliveryTime: '9:00 AM - 5:00 PM'
           };
         }
       } catch (error) {
-        console.error('Error getting NGO order info:', error);
+        console.error('Error getting needers order info:', error);
       }
     }
     

@@ -82,7 +82,7 @@ export default function AboutPage() {
               <Heart className="w-16 h-16 text-green-300" />
             </div>
             <h1 className="text-4xl md:text-6xl font-bold mb-6">
-              About Zero Food Hero
+              About Meal Mitra
             </h1>
             <p className="text-xl md:text-2xl text-green-100 max-w-3xl mx-auto">
               We're on a mission to eliminate food waste and hunger by connecting surplus food with people who need it most.
@@ -101,7 +101,7 @@ export default function AboutPage() {
           >
             <h2 className="text-3xl font-bold text-gray-900 mb-6">Our Mission</h2>
             <p className="text-lg text-gray-600 max-w-4xl mx-auto">
-              Zero Food Hero is a technology-driven platform that leverages artificial intelligence to identify, 
+              Meal Mitra is a technology-driven platform that leverages artificial intelligence to identify, 
               categorize, and redistribute surplus food from donors to those in need. We believe that no food 
               should go to waste while people go hungry.
             </p>
@@ -234,7 +234,7 @@ export default function AboutPage() {
           >
             <h2 className="text-3xl font-bold text-gray-900 mb-6">Our Team</h2>
             <p className="text-lg text-gray-600 max-w-3xl mx-auto">
-              Meet the passionate individuals behind Zero Food Hero, dedicated to making a difference 
+              Meet the passionate individuals behind Meal Mitra, dedicated to making a difference 
               in food security and sustainability.
             </p>
           </motion.div>

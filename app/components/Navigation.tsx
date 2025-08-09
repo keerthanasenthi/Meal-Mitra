@@ -27,6 +27,7 @@ import {
   Package
 } from 'lucide-react';
 import { useAuth } from '@/app/contexts/AuthContext';
+import { useNotifications } from '@/app/contexts/NotificationContext';
 import NotificationCenter from './NotificationCenter';
 
 export default function Navigation() {
@@ -35,6 +36,7 @@ export default function Navigation() {
   const pathname = usePathname();
   const router = useRouter();
   const { user, isAuthenticated, signOut, updateUserRole } = useAuth();
+  const { notifications, unreadCount } = useNotifications();
   const userMenuRef = useRef<HTMLDivElement>(null);
 
   // Close user menu when clicking outside
@@ -55,7 +57,6 @@ export default function Navigation() {
     { name: 'Home', href: '/', icon: Home },
     { name: 'About Us', href: '/about', icon: Info },
     { name: 'Contact', href: '/contact', icon: Phone },
-    { name: 'QR Scanner', href: '/scan', icon: QrCode },
   ];
 
   // Role-based navigation items
@@ -71,11 +72,11 @@ export default function Navigation() {
         { name: 'Donor Dashboard', href: '/donor/dashboard', icon: Heart },
       ];
     }
-    if (user?.role === 'ngo') {
+    if (user?.role === 'needer') {
       return [
-        { name: 'NGO Portal', href: '/ngo/portal', icon: Building },
-        { name: 'Food Availability', href: '/ngo/food-availability', icon: ShoppingCart },
-        { name: 'My Orders', href: '/ngo/orders', icon: Package },
+        { name: 'Needers Portal', href: '/needers/portal', icon: Building },
+        { name: 'Food Availability', href: '/needers/food-availability', icon: ShoppingCart },
+        { name: 'My Orders', href: '/needers/orders', icon: Package },
       ];
     }
     return [];
@@ -92,7 +93,7 @@ export default function Navigation() {
     switch (role) {
       case 'donor': return Heart;
       case 'volunteer': return Truck;
-      case 'ngo': return Building;
+      case 'needer': return Building;
       default: return User;
     }
   };
@@ -101,7 +102,7 @@ export default function Navigation() {
     switch (role) {
       case 'donor': return 'text-green-600';
       case 'volunteer': return 'text-blue-600';
-      case 'ngo': return 'text-purple-600';
+      case 'needer': return 'text-purple-600';
       default: return 'text-gray-600';
     }
   };
@@ -110,7 +111,7 @@ export default function Navigation() {
     switch (role) {
       case 'donor': return 'Food Donor';
       case 'volunteer': return 'Volunteer';
-      case 'ngo': return 'NGO Partner';
+      case 'needer': return 'Needer Partner';
       default: return 'User';
     }
   };
@@ -132,8 +133,8 @@ export default function Navigation() {
       case 'volunteer':
         router.push('/volunteer/hub');
         break;
-      case 'ngo':
-        router.push('/ngo/portal');
+      case 'needer':
+        router.push('/needers/portal');
         break;
       default:
         router.push('/');
@@ -145,11 +146,12 @@ export default function Navigation() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16">
           <div className="flex items-center">
-            <Link href="/" className="flex items-center space-x-2">
-              <div className="w-8 h-8 bg-green-600 rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-sm">Z</span>
-              </div>
-              <span className="text-sm font-bold text-gray-900 whitespace-nowrap">Zero Food Hero</span>
+            <Link href="/" className="flex items-center">
+              <img 
+                src="/logo.png" 
+                alt="Meal Mitra Logo" 
+                className="w-24 h-24 object-contain hover:scale-105 transition-transform duration-200"
+              />
             </Link>
           </div>
 
@@ -196,6 +198,13 @@ export default function Navigation() {
           {/* User Menu */}
           <div className="hidden md:flex items-center space-x-4">
             {isAuthenticated && <NotificationCenter />}
+            {isAuthenticated && unreadCount > 0 && (
+              <div className="relative">
+                <div className="bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold shadow-lg">
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </div>
+              </div>
+            )}
             {isAuthenticated ? (
               <div className="relative" ref={userMenuRef}>
                 <button
@@ -239,7 +248,7 @@ export default function Navigation() {
                       <p className="px-4 py-2 text-xs font-medium text-gray-500 uppercase tracking-wide">
                         Change Role
                       </p>
-                      {['donor', 'volunteer', 'ngo'].map((role) => {
+                      {['donor', 'volunteer', 'needer'].map((role) => {
                         const RoleIcon = getRoleIcon(role);
                         return (
                           <button
@@ -405,7 +414,7 @@ export default function Navigation() {
                     <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">
                       Change Role
                     </p>
-                    {['donor', 'volunteer', 'ngo'].map((role) => {
+                    {['donor', 'volunteer', 'needer'].map((role) => {
                       const RoleIcon = getRoleIcon(role);
                       return (
                         <button

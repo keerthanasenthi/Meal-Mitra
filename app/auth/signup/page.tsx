@@ -125,7 +125,7 @@ export default function SignUpPage() {
           <div className="w-16 h-16 bg-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
             <span className="text-white font-bold text-xl">Z</span>
           </div>
-          <h2 className="text-3xl font-bold text-gray-900 mb-2">Join Zero Food Hero</h2>
+          <h2 className="text-3xl font-bold text-gray-900 mb-2">Join Meal Mitra</h2>
           <p className="text-gray-600">Create your account and start making a difference</p>
         </motion.div>
       </div>

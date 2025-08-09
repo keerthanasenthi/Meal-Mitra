@@ -64,11 +64,11 @@ export default function TestDonations() {
   };
 
   const addMultipleTestDonations = () => {
-    const testDonations = [
+    const testDonations: Donation[] = [
       {
         id: `TEST-RICE-${Date.now()}`,
         foodType: 'Rice',
-        foodCategory: 'other',
+        foodCategory: 'grains' as any,
         quantity: 2,
         unit: 'kg',
         expiry: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now

@@ -13,11 +13,12 @@ import {
   Crown,
   Medal,
   Gift,
-  Fire,
   Calendar,
   BarChart3,
   Plus,
-  Minus
+  Heart,
+  Truck,
+  Building
 } from 'lucide-react';
 import { 
   gamificationService, 
@@ -100,7 +101,7 @@ export default function TestGamification() {
     loadUserStats();
     
     addNotification({
-      type: 'system',
+      type: 'achievement',
       title: 'Stats Reset',
       message: 'Your gamification stats have been reset.',
       actionUrl: '/test-gamification'

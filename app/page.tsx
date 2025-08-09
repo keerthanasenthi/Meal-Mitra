@@ -21,17 +21,19 @@ export default function HomePage() {
     foodSaved: 0,
     donations: 0,
     volunteers: 0,
-    ngos: 0
+    needers: 0
   });
+
+  const [donorFoodSaved, setDonorFoodSaved] = useState(1);
 
   useEffect(() => {
     // Animate counters on mount
     const animateCounters = () => {
       const targets = {
-        foodSaved: 15420,
-        donations: 2847,
-        volunteers: 156,
-        ngos: 23
+        foodSaved: 127,
+        donations: 34,
+        volunteers: 12,
+        needers: 5
       };
 
       const duration = 2000;
@@ -48,7 +50,7 @@ export default function HomePage() {
           foodSaved: Math.floor(targets.foodSaved * progress),
           donations: Math.floor(targets.donations * progress),
           volunteers: Math.floor(targets.volunteers * progress),
-          ngos: Math.floor(targets.ngos * progress)
+          needers: Math.floor(targets.needers * progress)
         });
 
         if (currentStep >= steps) {
@@ -60,6 +62,15 @@ export default function HomePage() {
     };
 
     animateCounters();
+  }, []);
+
+  useEffect(() => {
+    // Real-time timer for donor food saved (cycles 1-10)
+    const donorTimer = setInterval(() => {
+      setDonorFoodSaved(prev => prev >= 10 ? 1 : prev + 1);
+    }, 1000); // Updates every second
+
+    return () => clearInterval(donorTimer);
   }, []);
 
   const workflowSteps = [
@@ -96,7 +107,7 @@ export default function HomePage() {
               transition={{ duration: 0.8 }}
               className="text-5xl md:text-7xl font-bold text-gray-900 mb-6"
             >
-              Zero Food Hero
+              Meal Mitra
             </motion.h1>
             <motion.p 
               initial={{ opacity: 0, y: 20 }}
@@ -115,7 +126,7 @@ export default function HomePage() {
               transition={{ duration: 0.8, delay: 0.4 }}
               className="bg-white/80 backdrop-blur-sm rounded-2xl p-8 mb-12 shadow-xl"
             >
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
                 <div className="text-center">
                   <div className="text-3xl md:text-4xl font-bold text-green-600 mb-2">
                     {impactStats.foodSaved.toLocaleString()} kg
@@ -136,9 +147,15 @@ export default function HomePage() {
                 </div>
                 <div className="text-center">
                   <div className="text-3xl md:text-4xl font-bold text-orange-600 mb-2">
-                    {impactStats.ngos}
+                    {impactStats.needers}
                   </div>
-                  <div className="text-gray-600">Partner NGOs</div>
+                  <div className="text-gray-600">Partner Needers</div>
+                </div>
+                <div className="text-center">
+                  <div className="text-3xl md:text-4xl font-bold text-red-600 mb-2 animate-pulse">
+                    {donorFoodSaved} kg
+                  </div>
+                  <div className="text-gray-600">Live Donor Saves</div>
                 </div>
               </div>
             </motion.div>
@@ -173,13 +190,13 @@ export default function HomePage() {
                       <ArrowRight className="w-5 h-5 ml-2" />
                     </Link>
                   )}
-                  {user?.role === 'ngo' && (
+                  {user?.role === 'needer' && (
                     <Link 
-                      href="/ngo/portal"
+                      href="/needers/portal"
                       className="inline-flex items-center px-8 py-4 bg-purple-600 text-white font-semibold rounded-lg hover:bg-purple-700 transition-colors shadow-lg"
                     >
                       <Users className="w-5 h-5 mr-2" />
-                      NGO Portal
+                      Needers Portal
                       <ArrowRight className="w-5 h-5 ml-2" />
                     </Link>
                   )}
@@ -262,7 +279,7 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold text-gray-900 mb-4">
-              Why Choose Zero Food Hero?
+              Why Choose Meal Mitra?
             </h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">
               Advanced technology meets human compassion
@@ -320,7 +337,7 @@ export default function HomePage() {
                 Community Impact
               </h3>
               <p className="text-gray-600">
-                Join a network of volunteers and NGOs working together to reduce food waste and help those in need.
+                Join a network of volunteers and needers working together to reduce food waste and help those in need.
               </p>
             </motion.div>
           </div>

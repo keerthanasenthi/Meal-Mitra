@@ -31,7 +31,7 @@ This document describes the authentication system implemented for the Zero Food 
 - **Local Storage**: User data is stored in browser's localStorage
 - **Activity Tracking**: All user actions are logged and persisted
 - **Profile Management**: Users can update their profile information
-- **Role Management**: Support for multiple user roles (donor, volunteer, NGO)
+- **Role Management**: Support for multiple user roles (donor, volunteer, needers)
 
 ### 📈 Activity Tracking
 - **Automatic Logging**: System automatically tracks user activities

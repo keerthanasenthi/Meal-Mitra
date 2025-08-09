@@ -12,7 +12,7 @@ An AI-powered food redistribution platform that connects surplus food with peopl
 ### 📱 Multi-Role Dashboards
 - **Donor Dashboard**: Upload food with drag-and-drop, QR code generation, real-time tracking
 - **Volunteer Hub**: Interactive map with mission claiming, optimized routing
-- **NGO Portal**: Real-time alerts, distribution logging, impact reports
+- **Needers Portal**: Real-time alerts, distribution logging, impact reports
 
 ### 🗺️ Real-Time Features
 - **Live Tracking**: Real-time donation status updates
@@ -109,8 +109,8 @@ An AI-powered food redistribution platform that connects surplus food with peopl
 4. Track pickup and delivery progress
 5. Complete missions and earn points
 
-### For NGOs
-1. Navigate to `/ngo/portal`
+### For Needers
+1. Navigate to `/needers/portal`
 2. Monitor real-time food alerts
 3. Log distributions and track impact
 4. Generate comprehensive reports
@@ -155,7 +155,7 @@ zero-food-hero/
 │   ├── components/          # Reusable UI components
 │   ├── donor/              # Donor dashboard pages
 │   ├── volunteer/          # Volunteer hub pages
-│   ├── ngo/               # NGO portal pages
+│   ├── needers/           # Needers portal pages
 │   ├── lib/               # Utility functions and services
 │   ├── types/             # TypeScript type definitions
 │   └── globals.css        # Global styles

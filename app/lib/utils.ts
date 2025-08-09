@@ -125,19 +125,33 @@ export function isExpired(date: Date): boolean {
   return new Date() > date;
 }
 
-export function getExpiryStatus(expiry: Date): 'fresh' | 'expiring_soon' | 'expired' {
-  // Handle invalid dates
-  if (!expiry || isNaN(expiry.getTime())) {
-    return 'expired'; // Consider invalid dates as expired
-  }
-  
+export const getExpiryStatus = (expiry: Date): 'red' | 'orange' | 'green' => {
   const now = new Date();
-  const diffInHours = (expiry.getTime() - now.getTime()) / (1000 * 60 * 60);
+  const timeDiff = expiry.getTime() - now.getTime();
+  const daysDiff = timeDiff / (1000 * 60 * 60 * 24);
   
-  if (diffInHours < 0) return 'expired';
-  if (diffInHours < 24) return 'expiring_soon';
-  return 'fresh';
-}
+  if (daysDiff <= 0) return 'red'; // Expired today
+  if (daysDiff <= 1) return 'orange'; // Expires tomorrow
+  return 'green'; // Expires in 2+ days
+};
+
+export const getExpiryStatusText = (expiry: Date): string => {
+  const status = getExpiryStatus(expiry);
+  switch (status) {
+    case 'red': return 'Expires Today';
+    case 'orange': return 'Expires Tomorrow';
+    case 'green': return 'Expires in 2-3 days';
+  }
+};
+
+export const getExpiryStatusColor = (expiry: Date): string => {
+  const status = getExpiryStatus(expiry);
+  switch (status) {
+    case 'red': return 'bg-red-100 text-red-800 border-red-200';
+    case 'orange': return 'bg-orange-100 text-orange-800 border-orange-200';
+    case 'green': return 'bg-green-100 text-green-800 border-green-200';
+  }
+};
 
 export function generateDonationId(): string {
   return `DON-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;

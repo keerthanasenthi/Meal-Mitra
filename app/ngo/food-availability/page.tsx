@@ -21,13 +21,15 @@ import {
 } from 'lucide-react';
 import { Donation } from '@/app/types';
 import { LocationService, Location } from '@/app/lib/location-service';
-import { formatDate, generateReadableQRCode } from '@/app/lib/utils';
+import { formatDate, generateReadableQRCode, getExpiryStatusColor, getExpiryStatusText } from '@/app/lib/utils';
 import { donationStorage } from '@/app/lib/donation-storage';
 import { useAuth } from '@/app/contexts/AuthContext';
+import { useNotifications, createOrderPlacedNotification } from '@/app/contexts/NotificationContext';
 
-export default function NGOFoodAvailability() {
+export default function NeedersFoodAvailability() {
   const { user } = useAuth();
-  const [ngoLocation, setNgoLocation] = useState<Location | undefined>(undefined);
+  const { addNotification } = useNotifications();
+  const [needersLocation, setNeedersLocation] = useState<Location | undefined>(undefined);
   const [availableDonations, setAvailableDonations] = useState<(Donation & { distance: number })[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [addressInput, setAddressInput] = useState('');
@@ -38,12 +40,12 @@ export default function NGOFoodAvailability() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterCategory, setFilterCategory] = useState<string>('all');
 
-  // Load NGO's location from localStorage
+  // Load Needers' location from localStorage
   useEffect(() => {
-    const savedLocation = localStorage.getItem('ngoLocation');
+    const savedLocation = localStorage.getItem('needersLocation');
     if (savedLocation) {
       try {
-        setNgoLocation(JSON.parse(savedLocation));
+        setNeedersLocation(JSON.parse(savedLocation));
         setAddressInput(JSON.parse(savedLocation).address);
       } catch (error) {
         console.error('Error parsing saved location:', error);
@@ -53,10 +55,10 @@ export default function NGOFoodAvailability() {
 
   // Load available donations when location changes
   useEffect(() => {
-    if (ngoLocation) {
+    if (needersLocation) {
       loadAvailableDonations();
     }
-  }, [ngoLocation]);
+  }, [needersLocation]);
 
   const loadAvailableDonations = () => {
     setIsLoading(true);
@@ -65,13 +67,13 @@ export default function NGOFoodAvailability() {
     const allDonations = donationStorage.getAllDonations();
     const pending = allDonations.filter(d => d.status === 'pending');
     
-    // Calculate distances if NGO location is available
-    if (ngoLocation) {
+    // Calculate distances if Needers location is available
+    if (needersLocation) {
       const withDistance = pending.map(donation => ({
         ...donation,
         distance: LocationService.calculateDistance(
-          ngoLocation.lat,
-          ngoLocation.lng,
+          needersLocation!.lat,
+          needersLocation!.lng,
           donation.location.lat,
           donation.location.lng
         )
@@ -79,7 +81,7 @@ export default function NGOFoodAvailability() {
       
       setAvailableDonations(withDistance);
     } else {
-      // If no NGO location set, show all donations without distance
+      // If no Needers location set, show all donations without distance
       setAvailableDonations(pending.map(donation => ({
         ...donation,
         distance: 0 // Will be calculated when location is set
@@ -122,11 +124,11 @@ export default function NGOFoodAvailability() {
         location = await LocationService.geocodeAddress(addressInput);
       }
 
-      setNgoLocation(location);
+      setNeedersLocation(location);
       setAddressInput(location.address);
       
-      // Save NGO location to localStorage
-      localStorage.setItem('ngoLocation', JSON.stringify(location));
+      // Save Needers location to localStorage
+      localStorage.setItem('needersLocation', JSON.stringify(location));
     } catch (err) {
       setError('Failed to geocode address. Please try again.');
     } finally {
@@ -164,14 +166,14 @@ export default function NGOFoodAvailability() {
       const orderItems = Object.entries(selectedDonations).map(([donationId, quantity]) => {
         const donation = availableDonations.find(d => d.id === donationId);
         const orderQRData = {
-          title: "Zero Food Hero - NGO Order",
+          title: "Zero Food Hero - Needers Order",
           orderId: `ORDER-${Date.now()}`,
           donationId: donationId,
           foodType: donation?.foodType || "Food Item",
           quantity: quantity,
           donorName: donation?.donorName || "Anonymous Donor",
-          ngoName: user?.name || "NGO",
-          deliveryAddress: ngoLocation?.address || "Unknown Location",
+          needersName: user?.name || "Needers",
+          deliveryAddress: needersLocation?.address || "Unknown Location",
           status: "ordered",
           orderDate: new Date().toLocaleDateString(),
           message: "Scan this QR code to verify pickup and delivery of this ordered food item"
@@ -189,35 +191,44 @@ export default function NGOFoodAvailability() {
       // Save order to localStorage (in real app, this would go to database)
       const order = {
         id: `ORDER-${Date.now()}`,
-        ngoId: user?.id,
-        ngoName: user?.name,
+        needersId: user?.id,
+        needersName: user?.name,
         items: orderItems,
         status: 'ordered',
         createdAt: new Date(),
-        deliveryAddress: ngoLocation?.address,
+        deliveryAddress: needersLocation?.address,
         totalItems: Object.values(selectedDonations).reduce((sum, qty) => sum + qty, 0)
       };
 
-      const existingOrders = JSON.parse(localStorage.getItem('ngoOrders') || '[]');
+      const existingOrders = JSON.parse(localStorage.getItem('needersOrders') || '[]');
       existingOrders.push(order);
-      localStorage.setItem('ngoOrders', JSON.stringify(existingOrders));
+      localStorage.setItem('needersOrders', JSON.stringify(existingOrders));
 
-      // Update donation status to 'ordered'
+      // Update donation statuses to 'ordered'
       Object.keys(selectedDonations).forEach(donationId => {
         donationStorage.updateDonation(donationId, { status: 'ordered' });
       });
 
-      setSelectedDonations({});
+      // Send notification to Needers
+      addNotification(createOrderPlacedNotification(order));
+
       setOrderStatus('success');
+      setSelectedDonations({});
       
-      // Reset after 3 seconds
+      // Refresh available donations
+      loadAvailableDonations();
+      
       setTimeout(() => {
         setOrderStatus('idle');
-        loadAvailableDonations(); // Refresh the list
       }, 3000);
+      
     } catch (error) {
+      console.error('Order failed:', error);
+      setError('Failed to place order. Please try again.');
       setOrderStatus('error');
-      setTimeout(() => setOrderStatus('idle'), 3000);
+      setTimeout(() => {
+        setOrderStatus('idle');
+      }, 3000);
     }
   };
 
@@ -247,7 +258,7 @@ export default function NGOFoodAvailability() {
         <div className="mb-8">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">Food Availability</h1>
+              <h1 className="text-3xl font-bold text-gray-900">Needers Food Availability</h1>
               <p className="text-gray-600">Browse and order available food donations for your organization</p>
             </div>
             <div className="flex items-center space-x-2">
@@ -438,12 +449,11 @@ export default function NGOFoodAvailability() {
                       >
                         <div className="flex items-start justify-between">
                           <div className="flex-1">
-                            <div className="flex items-center space-x-2 mb-3">
-                              <h3 className="text-lg font-semibold text-gray-900">{donation.foodType}</h3>
-                              <span className={`px-2 py-1 text-xs font-medium rounded-full ${expiryStatus.bg} ${expiryStatus.color}`}>
-                                {expiryStatus.status === 'expired' ? 'Expired' : 
-                                 expiryStatus.status === 'expiring_soon' ? 'Expiring Soon' : 'Fresh'}
-                              </span>
+                            <div className="flex items-center justify-between mb-2">
+                              <h3 className="font-semibold text-gray-900">{donation.foodType}</h3>
+                              <div className={`px-2 py-1 rounded-full text-xs font-medium ${getExpiryStatusColor(donation.expiry)}`}>
+                                {getExpiryStatusText(donation.expiry)}
+                              </div>
                             </div>
 
                             <div className="grid grid-cols-2 gap-4 mb-4">

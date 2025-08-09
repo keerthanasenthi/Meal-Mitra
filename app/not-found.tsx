@@ -51,10 +51,10 @@ export default function NotFound() {
               Volunteer Hub
             </Link>
             <Link
-              href="/ngo/portal"
+              href="/needers/portal"
               className="text-sm text-blue-600 hover:text-blue-800 hover:underline"
             >
-              NGO Portal
+              Needers Portal
             </Link>
             <Link
               href="/scan"

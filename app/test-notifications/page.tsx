@@ -9,38 +9,34 @@ export default function TestNotificationsPage() {
 
   const testNotifications = () => {
     addNotification({
-      type: 'success',
+      type: 'donation',
       title: 'Success!',
       message: 'This is a success notification',
-      duration: 3000,
     });
-
+    
     setTimeout(() => {
       addNotification({
-        type: 'error',
+        type: 'achievement',
         title: 'Error!',
         message: 'This is an error notification',
-        duration: 4000,
-      });
-    }, 500);
-
-    setTimeout(() => {
-      addNotification({
-        type: 'warning',
-        title: 'Warning!',
-        message: 'This is a warning notification',
-        duration: 5000,
       });
     }, 1000);
-
+    
     setTimeout(() => {
       addNotification({
-        type: 'info',
+        type: 'food_picked',
+        title: 'Warning!',
+        message: 'This is a warning notification',
+      });
+    }, 2000);
+    
+    setTimeout(() => {
+      addNotification({
+        type: 'food_delivered',
         title: 'Info!',
         message: 'This is an info notification',
-        duration: 6000,
       });
-    }, 1500);
+    }, 3000);
   };
 
   const toggleNotifications = () => {

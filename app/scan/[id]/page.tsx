@@ -28,7 +28,7 @@ export default function QRScanPage() {
   const [donation, setDonation] = useState<Donation | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [userRole, setUserRole] = useState<'volunteer' | 'ngo' | null>(null);
+  const [userRole, setUserRole] = useState<'volunteer' | 'needer' | null>(null);
   const [actionTaken, setActionTaken] = useState<string | null>(null);
 
   useEffect(() => {
@@ -53,7 +53,7 @@ export default function QRScanPage() {
     }
   }, [donationId]);
 
-  const handleClaimDonation = async (role: 'volunteer' | 'ngo') => {
+  const handleClaimDonation = async (role: 'volunteer' | 'needer') => {
     if (!donation) return;
 
     try {
@@ -63,8 +63,16 @@ export default function QRScanPage() {
       await new Promise(resolve => setTimeout(resolve, 1500));
       
       const newStatus = role === 'volunteer' ? 'picked' : 'delivered';
+      
+      // Update donation in storage
+      donationStorage.updateDonation(donation.id, {
+        ...donation,
+        status: newStatus,
+        updatedAt: new Date()
+      });
+      
       setDonation(prev => prev ? { ...prev, status: newStatus } : null);
-      setActionTaken(`Donation successfully claimed by ${role === 'volunteer' ? 'volunteer' : 'NGO'}`);
+      setActionTaken(`Donation successfully ${newStatus} by ${role === 'volunteer' ? 'volunteer' : 'needer'}`);
       
       // Show success message
       setTimeout(() => {
@@ -79,9 +87,9 @@ export default function QRScanPage() {
   const getExpiryStatusColor = (expiry: Date) => {
     const status = getExpiryStatus(expiry);
     switch (status) {
-      case 'fresh': return 'text-green-600';
-      case 'expiring_soon': return 'text-yellow-600';
-      case 'expired': return 'text-red-600';
+      case 'green': return 'text-green-600';
+      case 'orange': return 'text-yellow-600';
+      case 'red': return 'text-red-600';
       default: return 'text-gray-600';
     }
   };
@@ -255,12 +263,12 @@ export default function QRScanPage() {
               </button>
               
               <button
-                onClick={() => handleClaimDonation('ngo')}
+                onClick={() => handleClaimDonation('needer')}
                 disabled={userRole !== null}
                 className="flex items-center justify-center space-x-2 bg-purple-600 text-white p-4 rounded-lg hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 <Building className="w-5 h-5" />
-                <span>Claim as NGO</span>
+                <span>Claim as Needer</span>
               </button>
             </div>
           </motion.div>

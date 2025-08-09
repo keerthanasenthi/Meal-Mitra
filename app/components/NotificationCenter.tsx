@@ -25,12 +25,18 @@ export default function NotificationCenter() {
     switch (type) {
       case 'donation':
         return <Package className="w-5 h-5 text-blue-600" />;
-      case 'pickup':
+      case 'food_picked':
         return <Truck className="w-5 h-5 text-green-600" />;
-      case 'delivery':
+      case 'food_delivered':
         return <CheckCircle className="w-5 h-5 text-purple-600" />;
       case 'achievement':
         return <Award className="w-5 h-5 text-yellow-600" />;
+      case 'volunteer_request':
+        return <Truck className="w-5 h-5 text-green-600" />;
+      case 'order_placed':
+        return <Clock className="w-5 h-5 text-blue-600" />;
+      case 'expiry_warning':
+        return <AlertCircle className="w-5 h-5 text-orange-600" />;
       default:
         return <Info className="w-5 h-5 text-gray-600" />;
     }
@@ -40,12 +46,18 @@ export default function NotificationCenter() {
     switch (type) {
       case 'donation':
         return 'border-l-blue-500 bg-blue-50';
-      case 'pickup':
+      case 'food_picked':
         return 'border-l-green-500 bg-green-50';
-      case 'delivery':
+      case 'food_delivered':
         return 'border-l-purple-500 bg-purple-50';
       case 'achievement':
         return 'border-l-yellow-500 bg-yellow-50';
+      case 'volunteer_request':
+        return 'border-l-green-500 bg-green-50';
+      case 'order_placed':
+        return 'border-l-blue-500 bg-blue-50';
+      case 'expiry_warning':
+        return 'border-l-orange-500 bg-orange-50';
       default:
         return 'border-l-gray-500 bg-gray-50';
     }
@@ -96,14 +108,6 @@ export default function NotificationCenter() {
             <div className="flex items-center justify-between p-4 border-b border-gray-200">
               <h3 className="text-lg font-semibold text-gray-900">Notifications</h3>
               <div className="flex items-center space-x-2">
-                {unreadCount > 0 && (
-                  <button
-                    onClick={markAllAsRead}
-                    className="text-sm text-blue-600 hover:text-blue-800"
-                  >
-                    Mark all read
-                  </button>
-                )}
                 <button
                   onClick={() => setIsOpen(false)}
                   className="text-gray-400 hover:text-gray-600"
@@ -161,7 +165,6 @@ export default function NotificationCenter() {
                             <Link
                               href={notification.actionUrl}
                               onClick={() => {
-                                markAsRead(notification.id);
                                 setIsOpen(false);
                               }}
                               className="inline-block mt-2 text-sm text-blue-600 hover:text-blue-800 font-medium"

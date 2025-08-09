@@ -52,8 +52,8 @@ export default function RoleSelectionPage() {
       ]
     },
     {
-      id: 'ngo',
-      title: 'NGO Partner',
+      id: 'needer',
+      title: 'Needer Partner',
       description: 'Receive and distribute food to beneficiaries',
       icon: Building,
       color: 'text-purple-600',
@@ -87,8 +87,8 @@ export default function RoleSelectionPage() {
         case 'volunteer':
           router.push('/volunteer/hub');
           break;
-        case 'ngo':
-          router.push('/ngo/portal');
+        case 'needer':
+          router.push('/needers/portal');
           break;
         default:
           router.push('/');

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/app/contexts/AuthContext';
 import { userStorage } from '@/app/lib/user-storage';
+import jsQR from 'jsqr';
 
 export default function QRScannerPage() {
   const router = useRouter();
@@ -23,6 +24,7 @@ export default function QRScannerPage() {
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [scannedData, setScannedData] = useState<string | null>(null);
+  const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
 
   useEffect(() => {
     startCamera();
@@ -34,7 +36,7 @@ export default function QRScannerPage() {
       setIsScanning(true);
 
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' }
+        video: { facingMode: facingMode }
       });
 
       if (videoRef.current) {
@@ -67,9 +69,8 @@ export default function QRScannerPage() {
 
         const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
         
-        // In a real implementation, you would use a QR code library here
-        // For now, we'll simulate QR code detection
-        simulateQRDetection();
+        // Real QR code detection using jsQR library
+        detectQRCode(imageData);
       }
 
       if (isScanning) {
@@ -80,19 +81,17 @@ export default function QRScannerPage() {
     scanFrame();
   };
 
-  const simulateQRDetection = () => {
-    // Simulate QR code detection after a random delay
-    if (Math.random() < 0.005) { // 0.5% chance per frame (less frequent)
-      // Generate a more realistic donation ID
-      const donationId = `DON-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-      const mockQRData = {
-        type: 'donation',
-        id: donationId,
-        timestamp: new Date().toISOString(),
-        url: `/scan/${donationId}`
-      };
-
-      handleQRCodeDetected(JSON.stringify(mockQRData));
+  const detectQRCode = (imageData: ImageData) => {
+    try {
+      // Use jsQR library for real QR code detection
+      const code = jsQR(imageData.data, imageData.width, imageData.height);
+      
+      if (code) {
+        console.log('QR Code detected:', code.data);
+        handleQRCodeDetected(code.data);
+      }
+    } catch (error) {
+      console.error('QR detection error:', error);
     }
   };
 
@@ -167,6 +166,18 @@ export default function QRScannerPage() {
             >
               Manual Input
             </button>
+            <button
+              onClick={() => {
+                // Switch between front and back camera
+                const newFacingMode = facingMode === 'environment' ? 'user' : 'environment';
+                setFacingMode(newFacingMode);
+                stopCamera();
+                setTimeout(() => startCamera(), 500);
+              }}
+              className="text-sm text-blue-400 hover:text-blue-300 transition-colors ml-2"
+            >
+              Switch Camera
+            </button>
           </div>
         </div>
 
@@ -207,8 +218,12 @@ export default function QRScannerPage() {
               
               {/* Instructions */}
               <div className="mt-4 text-center text-white">
-                <p className="text-sm">Position QR code within the frame</p>
-                <p className="text-xs text-gray-300 mt-1">Or use "Manual Input" to test with a donation ID</p>
+                <p className="text-sm font-medium">Position QR code within frame</p>
+                <p className="text-xs text-gray-300 mt-1">Hold steady for automatic scanning</p>
+                <div className="mt-2 flex items-center justify-center space-x-2">
+                  <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                  <span className="text-xs text-green-400">Scanning...</span>
+                </div>
               </div>
             </div>
           </div>
@@ -236,16 +251,26 @@ export default function QRScannerPage() {
 
         {/* Success Overlay */}
         {scannedData && (
-          <div className="absolute inset-0 bg-black bg-opacity-75 flex items-center justify-center">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="absolute inset-0 bg-black bg-opacity-75 flex items-center justify-center"
+          >
             <div className="bg-white rounded-lg p-6 max-w-sm mx-4 text-center">
-              <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-4" />
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{ delay: 0.2 }}
+              >
+                <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-4" />
+              </motion.div>
               <h3 className="text-lg font-semibold text-gray-900 mb-2">QR Code Detected!</h3>
               <p className="text-gray-600 mb-4">Redirecting to donation details...</p>
               <div className="flex justify-center">
                 <Loader2 className="w-6 h-6 text-green-600 animate-spin" />
               </div>
             </div>
-          </div>
+          </motion.div>
         )}
 
         {/* Bottom Controls */}

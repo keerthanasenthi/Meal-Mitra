@@ -17,7 +17,7 @@ import {
   Filter,
   Search
 } from 'lucide-react';
-import { Donation, NGO, ImpactStats } from '@/app/types';
+import { Donation, Needers, ImpactStats } from '@/app/types';
 import { formatDate, formatDateTime, getStatusColor } from '@/app/lib/utils';
 import jsPDF from 'jspdf';
 import { useAuth } from '@/app/contexts/AuthContext';
@@ -25,60 +25,89 @@ import { useRouter } from 'next/navigation';
 
 // Mock data for demonstration
 const mockDonations: Donation[] = [
-  {
-    id: '1',
-    foodType: 'Fresh Bread',
-    foodCategory: 'bread',
-    quantity: 5,
-    unit: 'loaf',
-    expiry: new Date(Date.now() + 24 * 60 * 60 * 1000),
-    status: 'delivered',
-    donorId: 'donor-1',
-    donorName: 'Local Bakery',
-    ngoId: 'ngo-1',
-    ngoName: 'Community Food Bank',
-    location: {
-      lat: 40.7128,
-      lng: -74.0060,
-      address: '123 Main St, New York, NY'
+    {
+      id: '1',
+      foodType: 'Fresh Bread',
+      foodCategory: 'bread',
+      quantity: 5,
+      unit: 'loaf',
+      expiry: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      status: 'delivered',
+      donorId: 'donor-1',
+      donorName: 'Local Bakery',
+      needersId: 'needer1',
+      needersName: 'City Food Bank',
+      location: {
+        lat: 40.7128,
+        lng: -74.0060,
+        address: '123 Main St, New York, NY'
+      },
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      description: 'Fresh bread from this morning'
     },
-    createdAt: new Date(),
-    updatedAt: new Date(),
-    description: 'Fresh bread from this morning'
-  },
-  {
-    id: '2',
-    foodType: 'Vegetables',
-    foodCategory: 'vegetables',
-    quantity: 10,
-    unit: 'kg',
-    expiry: new Date(Date.now() + 48 * 60 * 60 * 1000),
-    status: 'picked',
-    donorId: 'donor-2',
-    donorName: 'Green Market',
-    ngoId: 'ngo-1',
-    ngoName: 'Community Food Bank',
-    location: {
-      lat: 40.7589,
-      lng: -73.9851,
-      address: '456 Market Ave, New York, NY'
-    },
-    createdAt: new Date(),
-    updatedAt: new Date(),
-    description: 'Fresh organic vegetables'
-  }
+    {
+      id: '2',
+      foodType: 'Vegetables',
+      foodCategory: 'vegetables',
+      quantity: 10,
+      unit: 'kg',
+      expiry: new Date(Date.now() + 48 * 60 * 60 * 1000),
+      status: 'picked',
+      donorId: 'donor-2',
+      donorName: 'Green Market',
+      needersId: 'needer1',
+      needersName: 'City Food Bank',
+      location: {
+        lat: 40.7589,
+        lng: -73.9851,
+        address: '456 Market Ave, New York, NY'
+      },
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      description: 'Fresh organic vegetables'
+    }
 ];
+
+const mockNeeders: Needers = {
+  id: 'needer1',
+  name: 'City Food Bank',
+  email: 'contact@cityfoodbank.org',
+  phone: '+1 (555) 123-4567',
+  address: '123 Community St, City, State 12345',
+  description: 'Serving families in need since 1985',
+  servingAreas: ['Downtown', 'East Side', 'Community Gardens'],
+  capacity: {
+    daily: 500,
+    weekly: 3500
+  },
+  requirements: ['Fresh produce', 'Canned goods', 'Bread', 'Dairy products'],
+  operatingHours: {
+    monday: '9:00 AM - 5:00 PM',
+    tuesday: '9:00 AM - 5:00 PM',
+    wednesday: '9:00 AM - 5:00 PM',
+    thursday: '9:00 AM - 5:00 PM',
+    friday: '9:00 AM - 5:00 PM',
+    saturday: '10:00 AM - 3:00 PM',
+    sunday: 'Closed'
+  },
+  contactPerson: 'Maria Rodriguez',
+  verified: true,
+  rating: 4.8,
+  totalDistributions: 1250,
+  beneficiariesServed: 15000
+};
 
 const mockImpactStats: ImpactStats = {
   totalFoodSaved: 15420,
   totalDonations: 2847,
   activeVolunteers: 156,
-  partnerNGOs: 23,
-  mealsProvided: 38550,
+  partnerNeeders: 23,
+  mealsProvided: 46260,
   carbonFootprintReduced: 1234
 };
 
-export default function NGOPortalPage() {
+export default function NeedersPortalPage() {
   const { user, isAuthenticated, loading } = useAuth();
   const router = useRouter();
 
@@ -88,7 +117,7 @@ export default function NGOPortalPage() {
         router.push('/auth/signin');
         return;
       }
-      if (user.role !== 'ngo') {
+      if (!user || user.role !== 'needer') {
         router.push('/');
         return;
       }
@@ -116,8 +145,8 @@ export default function NGOPortalPage() {
         status: 'picked',
         donorId: 'donor-3',
         donorName: 'Supermarket Chain',
-        ngoId: 'ngo-1',
-        ngoName: 'Community Food Bank',
+        needersId: 'needers-1',
+        needersName: 'Community Food Bank',
         location: {
           lat: 40.7505,
           lng: -73.9934,
@@ -207,10 +236,10 @@ export default function NGOPortalPage() {
         <div className="mb-8">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-1 sm:mb-0">NGO Portal</h1>
+              <h1 className="text-3xl font-bold text-gray-900">Needers Portal</h1>
               <p className="text-gray-600 text-sm">Manage food donations and track community impact</p>
             </div>
-            {/* Neat nav bar for NGO actions */}
+            {/* Neat nav bar for Needers actions */}
             <nav className="flex flex-row flex-wrap gap-2 overflow-x-auto whitespace-nowrap py-1 px-2 bg-white rounded-lg border border-gray-200 shadow-sm text-sm">
               <button className="px-3 py-1 rounded-md hover:bg-gray-100 transition-colors">Dashboard</button>
               <button className="px-3 py-1 rounded-md hover:bg-gray-100 transition-colors">Donations</button>
@@ -470,7 +499,7 @@ export default function NGOPortalPage() {
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                       Food Item
                     </label>
-                    <p className="text-gray-900">{selectedDonation.foodType}</p>
+                    <p className="text-gray-600">Welcome back, {mockNeeders.name}</p>
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">

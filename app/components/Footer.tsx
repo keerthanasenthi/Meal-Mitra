@@ -27,7 +27,7 @@ export default function Footer() {
           <div className="space-y-4">
             <div className="flex items-center space-x-2">
               <Heart className="w-6 h-6 text-green-500" />
-              <span className="text-xl font-bold">Zero Food Hero</span>
+              <span className="text-xl font-bold">Meal Mitra</span>
             </div>
             <p className="text-gray-300 text-sm">
               Connecting food donors with volunteers and NGOs to reduce food waste and help those in need.
@@ -127,7 +127,7 @@ export default function Footer() {
         <div className="border-t border-gray-800 mt-8 pt-8">
           <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
             <div className="text-sm text-gray-400">
-              © {currentYear} Zero Food Hero. All rights reserved.
+              © {currentYear} Meal Mitra. All rights reserved.
             </div>
             <div className="flex space-x-6 text-sm">
               <Link href="#" className="text-gray-400 hover:text-white transition-colors">

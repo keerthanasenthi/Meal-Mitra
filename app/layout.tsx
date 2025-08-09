@@ -8,13 +8,13 @@ import { NotificationProvider } from "./contexts/NotificationContext";
 import NotificationWrapper from "./components/NotificationWrapper";
 
 export const metadata: Metadata = {
-  title: "Zero Food Hero - AI-Powered Food Redistribution",
-  description: "Connect surplus food with people who need it most. Powered by AI to reduce waste and fight hunger.",
+  title: "Meal Mitra - AI-Powered Food Redistribution",
+  description: "Connect food donors with those in need. Reduce food waste and fight hunger in your community.",
   keywords: "food redistribution, AI, food waste, hunger, donation, volunteer, NGO",
-  authors: [{ name: "Zero Food Hero Team" }],
+  authors: [{ name: "Meal Mitra Team" }],
   openGraph: {
-    title: "Zero Food Hero - AI-Powered Food Redistribution",
-    description: "Connect surplus food with people who need it most. Powered by AI to reduce waste and fight hunger.",
+    title: "Meal Mitra - AI-Powered Food Redistribution",
+    description: "Connect food donors with those in need. Reduce food waste and fight hunger in your community.",
     type: "website",
     locale: "en_US",
   },

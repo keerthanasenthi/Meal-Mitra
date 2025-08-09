@@ -104,7 +104,7 @@ export default function ContactPage() {
             <div>
               <h2 className="text-3xl font-bold text-gray-900 mb-6">Get in Touch</h2>
               <p className="text-lg text-gray-600 mb-8">
-                Whether you're a donor, volunteer, NGO, or just interested in our mission, 
+                Whether you're a donor, volunteer, needer organization, or just interested in our mission, 
                 we'd love to hear from you. Reach out to us through any of the channels below.
               </p>
             </div>
@@ -241,7 +241,7 @@ export default function ContactPage() {
                   <option value="general">General Inquiry</option>
                   <option value="donation">Food Donation</option>
                   <option value="volunteer">Volunteer Information</option>
-                  <option value="ngo">NGO Partnership</option>
+                  <option value="needer">Needer Partnership</option>
                   <option value="technical">Technical Support</option>
                   <option value="other">Other</option>
                 </select>

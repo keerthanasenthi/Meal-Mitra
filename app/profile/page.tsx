@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/app/contexts/AuthContext';
 import UserActivityTracker from '@/app/components/UserActivityTracker';
+import { UserRole } from '@/app/types';
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -42,7 +43,7 @@ export default function ProfilePage() {
     switch (role) {
       case 'donor': return Heart;
       case 'volunteer': return Truck;
-      case 'ngo': return Building;
+      case 'needer': return Building;
       default: return User;
     }
   };
@@ -51,7 +52,7 @@ export default function ProfilePage() {
     switch (role) {
       case 'donor': return 'text-green-600 bg-green-100';
       case 'volunteer': return 'text-blue-600 bg-blue-100';
-      case 'ngo': return 'text-purple-600 bg-purple-100';
+      case 'needer': return 'text-purple-600 bg-purple-100';
       default: return 'text-gray-600 bg-gray-100';
     }
   };
@@ -60,7 +61,7 @@ export default function ProfilePage() {
     switch (role) {
       case 'donor': return 'Food Donor';
       case 'volunteer': return 'Volunteer';
-      case 'ngo': return 'NGO Partner';
+      case 'needer': return 'Needer Partner';
       default: return 'User';
     }
   };
@@ -274,12 +275,12 @@ export default function ProfilePage() {
                       Role
                     </label>
                     <div className="grid grid-cols-3 gap-3">
-                      {['donor', 'volunteer', 'ngo'].map((role) => {
+                      {['donor', 'volunteer', 'needer'].map((role) => {
                         const RoleIcon = getRoleIcon(role);
                         return (
                           <button
                             key={role}
-                            onClick={() => isEditing && setProfileData({ ...profileData, role })}
+                            onClick={() => isEditing && setProfileData({ ...profileData, role: role as UserRole })}
                             disabled={!isEditing}
                             className={`flex items-center space-x-2 p-3 rounded-lg border-2 transition-colors ${
                               profileData.role === role

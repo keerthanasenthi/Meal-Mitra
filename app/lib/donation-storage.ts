@@ -4,12 +4,19 @@ import { generateQRCode } from './utils';
 class DonationStorageService {
   private readonly STORAGE_KEY = 'zeroFoodHero_donations';
 
-  // Get all stored donations
-  private getStoredDonations(): Donation[] {
+  // Get user-specific storage key
+  private getUserStorageKey(userId?: string): string {
+    if (!userId) return this.STORAGE_KEY; // Fallback for anonymous users
+    return `${this.STORAGE_KEY}_${userId}`;
+  }
+
+  // Get all stored donations for a specific user
+  private getStoredDonations(userId?: string): Donation[] {
     if (typeof window === 'undefined') return [];
     
     try {
-      const stored = localStorage.getItem(this.STORAGE_KEY);
+      const storageKey = this.getUserStorageKey(userId);
+      const stored = localStorage.getItem(storageKey);
       if (!stored) return [];
       
       const donations = JSON.parse(stored);
@@ -33,39 +40,40 @@ class DonationStorageService {
     }
   }
 
-  // Save all donations to storage
-  private saveDonations(donations: Donation[]): void {
+  // Save all donations to storage for a specific user
+  private saveDonations(donations: Donation[], userId?: string): void {
     if (typeof window === 'undefined') return;
-    localStorage.setItem(this.STORAGE_KEY, JSON.stringify(donations));
+    const storageKey = this.getUserStorageKey(userId);
+    localStorage.setItem(storageKey, JSON.stringify(donations));
   }
 
-  // Get all donations
-  public getAllDonations(): Donation[] {
-    return this.getStoredDonations();
+  // Get all donations for a specific user
+  public getAllDonations(userId?: string): Donation[] {
+    return this.getStoredDonations(userId);
   }
 
-  // Get donations by status
-  public getDonationsByStatus(status: string): Donation[] {
-    const donations = this.getStoredDonations();
+  // Get donations by status for a specific user
+  public getDonationsByStatus(status: string, userId?: string): Donation[] {
+    const donations = this.getStoredDonations(userId);
     return donations.filter(donation => donation.status === status);
   }
 
   // Get donations by donor ID
-  public getDonationsByDonor(donorId: string): Donation[] {
-    const donations = this.getStoredDonations();
+  public getDonationsByDonor(donorId: string, userId?: string): Donation[] {
+    const donations = this.getStoredDonations(userId);
     return donations.filter(donation => donation.donorId === donorId);
   }
 
-  // Add a new donation
-  public addDonation(donation: Donation): void {
-    const donations = this.getStoredDonations();
+  // Add a new donation for a specific user
+  public addDonation(donation: Donation, userId?: string): void {
+    const donations = this.getStoredDonations(userId);
     donations.unshift(donation); // Add to beginning of array
-    this.saveDonations(donations);
+    this.saveDonations(donations, userId);
   }
 
-  // Update a donation
-  public updateDonation(donationId: string, updates: Partial<Donation>): void {
-    const donations = this.getStoredDonations();
+  // Update a donation for a specific user
+  public updateDonation(donationId: string, updates: Partial<Donation>, userId?: string): void {
+    const donations = this.getStoredDonations(userId);
     const index = donations.findIndex(d => d.id === donationId);
     
     if (index !== -1) {
@@ -74,26 +82,26 @@ class DonationStorageService {
         ...updates,
         updatedAt: new Date()
       };
-      this.saveDonations(donations);
+      this.saveDonations(donations, userId);
     }
   }
 
-  // Delete a donation
-  public deleteDonation(donationId: string): void {
-    const donations = this.getStoredDonations();
+  // Delete a donation for a specific user
+  public deleteDonation(donationId: string, userId?: string): void {
+    const donations = this.getStoredDonations(userId);
     const filteredDonations = donations.filter(d => d.id !== donationId);
-    this.saveDonations(filteredDonations);
+    this.saveDonations(filteredDonations, userId);
   }
 
-  // Get donation by ID
-  public getDonationById(donationId: string): Donation | null {
-    const donations = this.getStoredDonations();
+  // Get donation by ID for a specific user
+  public getDonationById(donationId: string, userId?: string): Donation | null {
+    const donations = this.getStoredDonations(userId);
     return donations.find(d => d.id === donationId) || null;
   }
 
-  // Get nearby donations (within specified radius in km)
-  public getNearbyDonations(lat: number, lng: number, radiusKm: number = 10): Donation[] {
-    const donations = this.getStoredDonations();
+  // Get nearby donations (within specified radius in km) for a specific user
+  public getNearbyDonations(lat: number, lng: number, radiusKm: number = 10, userId?: string): Donation[] {
+    const donations = this.getStoredDonations(userId);
     
     return donations
       .map(donation => ({
@@ -121,10 +129,11 @@ class DonationStorageService {
     return deg * (Math.PI/180);
   }
 
-  // Clear all donations (for testing/reset)
-  public clearAllDonations(): void {
+  // Clear all donations for a specific user (for testing/reset)
+  public clearAllDonations(userId?: string): void {
     if (typeof window === 'undefined') return;
-    localStorage.removeItem(this.STORAGE_KEY);
+    const storageKey = this.getUserStorageKey(userId);
+    localStorage.removeItem(storageKey);
   }
 
   // Update QR codes for existing donations (migration function)

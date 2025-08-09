@@ -22,7 +22,7 @@ interface Settings {
     smsNotifications: boolean;
     donationAlerts: boolean;
     volunteerRequests: boolean;
-    ngoUpdates: boolean;
+    needersUpdates: boolean;
     marketingEmails: boolean;
     soundEnabled: boolean;
   };
@@ -60,7 +60,7 @@ const defaultSettings: Settings = {
     smsNotifications: false,
     donationAlerts: true,
     volunteerRequests: true,
-    ngoUpdates: true,
+    needersUpdates: true,
     marketingEmails: false,
     soundEnabled: true,
   },

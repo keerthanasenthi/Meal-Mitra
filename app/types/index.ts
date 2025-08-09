@@ -1,6 +1,6 @@
-export type UserRole = 'donor' | 'volunteer' | 'ngo';
+export type UserRole = 'donor' | 'volunteer' | 'needer';
 
-export type DonationStatus = 'pending' | 'picked' | 'delivered' | 'expired';
+export type DonationStatus = 'pending' | 'picked' | 'delivered' | 'expired' | 'ordered';
 
 export type FoodCategory = 
   | 'bread' 
@@ -34,10 +34,11 @@ export interface Donation {
   donorId: string;
   donorName: string;
   volunteerId?: string;
-  ngoId?: string;
-  ngoName?: string;
+  needersId?: string;
+  needersName?: string;
   imageUrl?: string;
   description?: string;
+  condition?: 'fresh' | 'maybe_spoiled' | 'spoiled';
   location: {
     lat: number;
     lng: number;
@@ -49,7 +50,7 @@ export interface Donation {
   aiConfidence?: number;
 }
 
-export interface NGO {
+export interface Needers {
   id: string;
   name: string;
   email: string;
@@ -108,7 +109,7 @@ export interface ImpactStats {
   totalFoodSaved: number;
   totalDonations: number;
   activeVolunteers: number;
-  partnerNGOs: number;
+  partnerNeeders: number;
   mealsProvided: number;
   carbonFootprintReduced: number;
 }
@@ -116,11 +117,12 @@ export interface ImpactStats {
 export interface AIPrediction {
   className: string;
   probability: number;
+  condition?: 'fresh' | 'maybe_spoiled' | 'spoiled';
 }
 
 export interface MapPin {
   id: string;
-  type: 'donation' | 'ngo' | 'volunteer';
+  type: 'donation' | 'needer' | 'volunteer';
   position: {
     lat: number;
     lng: number;
